@@ -69,7 +69,7 @@ All audio is processed on the device: **nothing is recorded, stored or sent anyw
    through media controls.
 
 **Car mode** runs alongside: it maps GPS speed to volume steps, adds a boost when you accelerate,
-and adds a boost when background noise rises. Every change is smoothed so it never jumps.
+and adds a boost when background noise rises. Every change is smoothed so it never jumps. **Car only** keeps the car volume and turns off the speech part: speech never lowers or pauses the media.
 
 ### Platform specifics
 

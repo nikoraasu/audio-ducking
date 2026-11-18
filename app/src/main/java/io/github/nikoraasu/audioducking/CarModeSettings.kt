@@ -43,7 +43,7 @@ fun CarModeSettings(settings: Settings) {
     val strings = LocalStrings.current
 
     SectionCard(title = strings.car, info = strings.carInfo) {
-        val options = listOf(CarMode.OFF to strings.off, CarMode.ON to strings.on)
+        val options = listOf(CarMode.OFF to strings.off, CarMode.ON to strings.on, CarMode.CAR_ONLY to strings.carOnly)
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { i, (value, label) ->
                 SegmentedButton(
@@ -52,6 +52,15 @@ fun CarModeSettings(settings: Settings) {
                     shape = SegmentedButtonDefaults.itemShape(i, options.size)
                 ) { Text(label, maxLines = 1) }
             }
+        }
+
+        if (carMode == CarMode.CAR_ONLY) {
+            Text(
+                strings.carOnlyHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
 
         Text(

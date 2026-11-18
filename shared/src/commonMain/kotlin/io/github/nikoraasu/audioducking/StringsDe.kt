@@ -122,6 +122,8 @@ object GermanStrings : Strings {
             "Das Zuhören muss trotzdem zuerst gestartet werden."
     override val off = "Aus"
     override val on = "An"
+    override val carOnly = "Nur Auto"
+    override val carOnlyHint = "Nur die Lautstärke im Auto (Tempo, Beschleunigung, Lärm). Sprache senkt oder pausiert die Medien nie."
     override val carDescription = "Lauter, je schneller du fährst, wenn du beschleunigst und je lauter die Umgebung wird."
     override val speedSteps = "Geschwindigkeitsstufen"
     override val speedStepsInfo =

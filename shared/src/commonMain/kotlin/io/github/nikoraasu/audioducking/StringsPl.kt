@@ -119,6 +119,8 @@ object PolishStrings : Strings {
             "Nasłuchiwanie trzeba najpierw włączyć."
     override val off = "Wył."
     override val on = "Wł."
+    override val carOnly = "Tylko auto"
+    override val carOnlyHint = "Tylko głośność w aucie (prędkość, przyspieszenie, hałas). Mowa nie ścisza ani nie pauzuje mediów."
     override val carDescription = "Głośniej, gdy jedziesz szybciej, gdy przyspieszasz i gdy rośnie hałas w tle."
     override val speedSteps = "Progi prędkości"
     override val speedStepsInfo =

@@ -182,7 +182,7 @@ class AudioDuckingService : Service() {
         }
     }
 
-    private fun carActive() = carMode == CarMode.ON
+    private fun carActive() = carMode != CarMode.OFF
 
     /** Where the car boost is heading: speed (smooth or stepped) + background noise + acceleration. */
     private fun carBoostTarget(nowMs: Long): Float {
@@ -233,6 +233,9 @@ class AudioDuckingService : Service() {
 
     private fun statusText(): String {
         val strings = strings()
+        if (carMode == CarMode.CAR_ONLY) {
+            return strings.notificationCar(speedKmh.roundToInt(), noiseDb.roundToInt(), (carBoost * 100).roundToInt())
+        }
         val effect = speechEffect
         val score = matchScore?.let { "%.2f".format(it) }
         val who = if (score == null) "" else " (${speaker ?: strings.unknownVoice} $score)"
@@ -361,14 +364,15 @@ class AudioDuckingService : Service() {
                         // Ambient noise is only sampled between words, so talking doesn't count as noise.
                         if (!processor.lastFrameWasSpeech) noiseDb += (rmsDb(frame) - noiseDb) * NOISE_SMOOTHING
 
-                        speechEffect = processor.effect
+                        // Car only: the processor still runs (the noise level needs to know when nobody talks), but speech never touches the media.
+                        speechEffect = if (carMode == CarMode.CAR_ONLY) null else processor.effect
                         speaker = processor.speaker
                         matchScore = processor.matchScore
                         if (seenSettings != SettingsVersion.value) {
                             seenSettings = SettingsVersion.value
                             loadCarTuning()
                         }
-                        if (speechChanged) pauser.update(speechEffect, settings.rewindSeconds * 1000)
+                        if (speechChanged && carMode != CarMode.CAR_ONLY) pauser.update(speechEffect, settings.rewindSeconds * 1000)
                         val newSecond = ++frames % FRAMES_PER_SECOND == 0
                         // ~10 times a second while car mode is on, so its volume changes are gradual.
                         if (speechChanged || newSecond || (carActive() && frames % RAMP_EVERY_FRAMES == 0)) refreshVolume()

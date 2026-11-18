@@ -5,7 +5,10 @@ import kotlin.math.log10
 
 enum class CarMode {
     OFF,
-    ON
+    ON,
+
+    /** Car volume only, speech never changes the media. */
+    CAR_ONLY
 }
 
 /** From [kmh] on, car mode adds [boost] (the total extra volume at that speed, not on top of lower steps). */

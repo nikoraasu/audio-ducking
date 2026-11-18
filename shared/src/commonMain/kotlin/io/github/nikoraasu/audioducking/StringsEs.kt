@@ -121,6 +121,8 @@ object SpanishStrings : Strings {
             "Aun así, primero hay que empezar a escuchar."
     override val off = "No"
     override val on = "Sí"
+    override val carOnly = "Solo coche"
+    override val carOnlyHint = "Solo el volumen del coche (velocidad, aceleración, ruido). La voz nunca baja ni pausa los medios."
     override val carDescription = "Más alto cuanto más rápido conduces, al acelerar y cuanto más ruido de fondo hay."
     override val speedSteps = "Tramos de velocidad"
     override val speedStepsInfo =

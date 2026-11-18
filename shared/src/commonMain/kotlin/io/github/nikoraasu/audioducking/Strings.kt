@@ -125,6 +125,8 @@ interface Strings {
     val carInfo: String
     val off: String
     val on: String
+    val carOnly: String
+    val carOnlyHint: String
     val carDescription: String
     val speedSteps: String
     val speedStepsInfo: String
@@ -316,6 +318,8 @@ object EnglishStrings : Strings {
             "Listening still has to be started first."
     override val off = "Off"
     override val on = "On"
+    override val carOnly = "Car only"
+    override val carOnlyHint = "Only car volume (speed, acceleration, noise). Speech never lowers or pauses media."
     override val carDescription = "Louder as you drive faster, when you accelerate, and as background noise rises."
     override val speedSteps = "Speed steps"
     override val speedStepsInfo =

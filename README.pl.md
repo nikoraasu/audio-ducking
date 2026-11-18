@@ -69,7 +69,7 @@ Cały dźwięk jest przetwarzany na urządzeniu: **nic nie jest nagrywane, zapis
    przez sterowanie multimediami.
 
 **Tryb samochodowy** działa równolegle: przelicza prędkość z GPS na stopnie głośności, dodaje wzmocnienie przy przyspieszaniu
-oraz gdy rośnie hałas w tle. Każda zmiana jest wygładzana, więc głośność nigdy nie skacze.
+oraz gdy rośnie hałas w tle. Każda zmiana jest wygładzana, więc głośność nigdy nie skacze. **Tylko auto** zostawia głośność w aucie i wyłącza część związaną z mową: mowa nigdy nie ścisza ani nie pauzuje mediów.
 
 ### Różnice między platformami
 
