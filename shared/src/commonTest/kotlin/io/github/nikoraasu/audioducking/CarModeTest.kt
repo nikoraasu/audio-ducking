@@ -67,7 +67,7 @@ class CarModeTest {
     @Test
     fun smoothCurveBlendsBetweenSteps() {
         assertEquals(0f, smoothSpeedBoost(20f, steps))
-        assertEquals(0.05f, smoothSpeedBoost(40f, steps), 1e-6f) // eases into the first step from 30 km/h
+        assertEquals(0f, smoothSpeedBoost(40f, steps)) // no lead-in: nothing below the first step
         assertEquals(0.1f, smoothSpeedBoost(50f, steps), 1e-6f)
         assertEquals(0.15f, smoothSpeedBoost(60f, steps), 1e-6f) // halfway between 50 and 70
         assertEquals(0.3f, smoothSpeedBoost(140f, steps), 1e-6f) // flat after the last step
@@ -123,5 +123,63 @@ class CarModeTest {
         assertEquals(listOf(30f, 60f, 90f, 120f, 140f), s.speedSteps.map { it.kmh })
         s.speedSteps = listOf(SpeedStep(80f, 0.2f))
         assertEquals(listOf(SpeedStep(80f, 0.2f)), s.speedSteps) // removed steps don't come back
+    }
+
+    @Test
+    fun smoothCurveIsZeroBelowTheFirstStep() {
+        assertEquals(0f, smoothSpeedBoost(0f, steps))
+        assertEquals(0f, smoothSpeedBoost(49.9f, steps))
+        assertEquals(0.1f, smoothSpeedBoost(50f, steps), 1e-6f) // the first step itself
+    }
+
+    private val stepThresholds = listOf(50f, 65f)
+
+    @Test
+    fun speedStepIgnoresABlipAboveAThreshold() {
+        val tracker = SpeedStepTracker()
+        assertEquals(0, tracker.update(40f, stepThresholds, 0))
+        assertEquals(0, tracker.update(66f, stepThresholds, 1_000)) // above 65 for 1 s: not yet
+        assertEquals(0, tracker.update(66f, stepThresholds, 2_000))
+        assertEquals(0, tracker.update(60f, stepThresholds, 2_100)) // back to 60: the 50 step is only pending now
+        assertEquals(0, tracker.update(60f, stepThresholds, 3_000)) // 0.9 s into the 50 step: still not yet
+        assertEquals(1, tracker.update(60f, stepThresholds, 3_600)) // 1.5 s held: the 50 step counts
+    }
+
+    @Test
+    fun speedStepCommitsOnceASpeedIsHeldForTheHoldTime() {
+        val tracker = SpeedStepTracker()
+        assertEquals(0, tracker.update(40f, stepThresholds, 0))
+        assertEquals(0, tracker.update(66f, stepThresholds, 1_000))
+        assertEquals(0, tracker.update(66f, stepThresholds, 2_400)) // 1.4 s
+        assertEquals(2, tracker.update(66f, stepThresholds, 2_600)) // 1.6 s: the 65 step counts
+    }
+
+    @Test
+    fun speedStepHoldsThroughASmallDropInsideTheHysteresis() {
+        val tracker = SpeedStepTracker()
+        tracker.update(66f, stepThresholds, 0)
+        assertEquals(2, tracker.update(66f, stepThresholds, 1_600))
+        assertEquals(2, tracker.update(63f, stepThresholds, 2_000)) // brief drop to 63: stays
+        assertEquals(2, tracker.update(63f, stepThresholds, 10_000))
+        assertEquals(2, tracker.update(66f, stepThresholds, 10_100)) // back up: nothing changed
+    }
+
+    @Test
+    fun speedStepDropsOnlyAfterALongerHoldDown() {
+        val tracker = SpeedStepTracker()
+        tracker.update(66f, stepThresholds, 0)
+        assertEquals(2, tracker.update(66f, stepThresholds, 1_600))
+        assertEquals(2, tracker.update(55f, stepThresholds, 2_000)) // 55 drops to the 50 step: pending
+        assertEquals(2, tracker.update(55f, stepThresholds, 4_000)) // 2 s down: keeps the step
+        assertEquals(1, tracker.update(55f, stepThresholds, 5_000)) // 3 s down: drops to the 50 step
+    }
+
+    @Test
+    fun speedStepResetGoesBackToZero() {
+        val tracker = SpeedStepTracker()
+        tracker.update(66f, stepThresholds, 0)
+        assertEquals(2, tracker.update(66f, stepThresholds, 1_600))
+        tracker.reset()
+        assertEquals(0, tracker.step)
     }
 }

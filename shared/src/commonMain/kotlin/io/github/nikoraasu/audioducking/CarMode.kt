@@ -24,27 +24,60 @@ fun speedStep(kmh: Float, previousStep: Int, thresholds: List<Float> = DEFAULT_S
     return minOf(previousStep, thresholds.count { kmh >= it - SPEED_HYSTERESIS_KMH })
 }
 
+/**
+ * Confirms speed steps over time: a new step only counts once the speed has stayed past its threshold for
+ * [holdUpMs] (going up) or [holdDownMs] (going down), so a brief blip doesn't change the volume.
+ */
+class SpeedStepTracker(val holdUpMs: Long = 1500, val holdDownMs: Long = 3000) {
+    /** The confirmed step (see [speedStep]). */
+    var step = 0
+        private set
+
+    private var pending = 0
+    private var pendingSinceMs = -1L
+
+    /** Feeds one speed reading and returns the confirmed step. */
+    fun update(kmh: Float, thresholds: List<Float>, nowMs: Long): Int {
+        val candidate = speedStep(kmh, step, thresholds)
+        if (candidate == step) {
+            pendingSinceMs = -1L
+            return step
+        }
+        if (candidate != pending || pendingSinceMs < 0) {
+            pending = candidate
+            pendingSinceMs = nowMs
+        }
+        val holdMs = if (candidate > step) holdUpMs else holdDownMs
+        if (nowMs - pendingSinceMs >= holdMs) {
+            step = candidate
+            pendingSinceMs = -1L
+        }
+        return step
+    }
+
+    fun reset() {
+        step = 0
+        pending = 0
+        pendingSinceMs = -1L
+    }
+}
+
 /** Extra volume for having passed [step] of the (speed-sorted) [steps]. */
 fun speedBoost(step: Int, steps: List<SpeedStep>): Float = if (step == 0) 0f else steps[step - 1].boost
 
 const val MAX_SPEED_STEPS = 8
 
-// Below the first step the smooth curve starts this far under it, so the first step is eased into too.
-private const val SMOOTH_LEAD_IN_KMH = 20f
-
 /**
- * Extra volume at [kmh] with the volume blended between the (speed-sorted) [steps]: 0 up to
- * [SMOOTH_LEAD_IN_KMH] below the first step, straight lines from step to step, flat after the last.
- * No hysteresis needed: a small speed change only moves the volume a little.
+ * Extra volume at [kmh] with the volume blended between the (speed-sorted) [steps]: 0 below the first step,
+ * straight lines from step to step, flat after the last. No hysteresis needed: a small speed change only
+ * moves the volume a little.
  */
 fun smoothSpeedBoost(kmh: Float, steps: List<SpeedStep>): Float {
-    if (steps.isEmpty()) return 0f
-    val points = listOf(SpeedStep(steps[0].kmh - SMOOTH_LEAD_IN_KMH, 0f)) + steps
-    if (kmh <= points.first().kmh) return 0f
-    if (kmh >= points.last().kmh) return points.last().boost
-    val upper = points.indexOfFirst { it.kmh > kmh }
-    val a = points[upper - 1]
-    val b = points[upper]
+    if (steps.isEmpty() || kmh < steps[0].kmh) return 0f
+    if (kmh >= steps.last().kmh) return steps.last().boost
+    val upper = steps.indexOfFirst { it.kmh > kmh }
+    val a = steps[upper - 1]
+    val b = steps[upper]
     return a.boost + (b.boost - a.boost) * (kmh - a.kmh) / (b.kmh - a.kmh)
 }
 

@@ -47,14 +47,15 @@ class AudioDuckingService : Service() {
     private val carRamp = Ramp(DEFAULT_CAR_TRANSITION_SECONDS)
     private val acceleration = AccelerationTracker()
     @Volatile private var speedKmh = 0f
-    @Volatile private var currentSpeedStep = 0
+    private val speedStepTracker = SpeedStepTracker()
     @Volatile private var noiseDb = QUIET_NOISE_DB
 
     private val locationListener = LocationListener { location ->
         if (location.hasSpeed()) {
             speedKmh = location.speed * 3.6f
             acceleration.update(speedKmh, SystemClock.elapsedRealtime())
-            currentSpeedStep = speedStep(speedKmh, currentSpeedStep, speedSteps.map { it.kmh })
+            // Under the service lock, like refreshVolume() reads it, so the step is seen across threads.
+            synchronized(this) { speedStepTracker.update(speedKmh, speedSteps.map { it.kmh }, SystemClock.elapsedRealtime()) }
             refreshVolume()
         }
     }
@@ -187,8 +188,10 @@ class AudioDuckingService : Service() {
     private fun carBoostTarget(nowMs: Long): Float {
         if (!carActive()) return 0f
         acceleration.expire(nowMs)
-        val speed = if (smoothSteps) smoothSpeedBoost(speedKmh, speedSteps) else speedBoost(currentSpeedStep, speedSteps)
-        return speed + noiseBoost(noiseDb, noiseBoostMax) + accelerationBoost(acceleration.acceleration, accelerationBoostMax)
+        val step = speedStepTracker.step // below the first confirmed step: no speed boost, no acceleration boost
+        val speed = if (smoothSteps) (if (step == 0) 0f else smoothSpeedBoost(speedKmh, speedSteps)) else speedBoost(step, speedSteps)
+        val accelerating = if (step == 0) 0f else accelerationBoost(acceleration.acceleration, accelerationBoostMax)
+        return speed + noiseBoost(noiseDb, noiseBoostMax) + accelerating
     }
 
     /** Moves the car boost a step towards its target and the media volume to where it should be now. */
